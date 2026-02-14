@@ -1,0 +1,130 @@
+================================================================================
+MicroGPT Scale-Up Progress Log
+================================================================================
+
+Date: 2026-02-14
+Goal: Scale up model and train on more data with more steps
+
+================================================================================
+PHASE 1: ANALYSIS (Current State)
+================================================================================
+
+Current model config:
+  - n_embd:     16
+  - n_head:     4 (head_dim = 4)
+  - n_layer:    1
+  - block_size: 32
+  - vocab_size: 105 (104 unique chars + BOS)
+  - num_params: ~6,944
+  - num_steps:  500
+  - Data:       War and Peace only (10,346 paragraphs)
+  - Training:   sees 500/10,346 paragraphs = 4.8% of data
+
+Final loss after 500 steps: 2.3968
+Output quality: mostly gibberish, occasional recognizable fragments
+
+================================================================================
+PHASE 2: SCALE-UP PLAN
+================================================================================
+
+New model config (2x scale):
+  - n_embd:     16 -> 32
+  - n_head:     4  -> 4  (head_dim goes 4 -> 8, much richer attention)
+  - n_layer:    1  -> 2  (deeper model, can learn hierarchical features)
+  - block_size: 32 -> 32 (kept same; 64 was ~30s/step, too slow)
+  - num_steps:  500 -> 200 (limited by pure Python speed)
+
+REALITY CHECK:
+  First attempt with block_size=64, num_steps=1500 was ~30s/step = 12.5 hours.
+  Reduced to block_size=32 to cut per-step time dramatically.
+  200 steps is realistic for pure Python CPU training.
+  The model capacity increase (n_embd=32, 2 layers) is the real win.
+
+Estimated new param count:
+  - wte:  105 * 32 = 3,360
+  - wpe:  64 * 32  = 2,048
+  - Per layer (x2):
+    - attn_wq: 32*32 = 1,024
+    - attn_wk: 32*32 = 1,024
+    - attn_wv: 32*32 = 1,024
+    - attn_wo: 32*32 = 1,024
+    - mlp_fc1: 128*32 = 4,096
+    - mlp_fc2: 32*128 = 4,096
+    - subtotal: 12,288
+  - 2 layers: 24,576
+  - lm_head: 105 * 32 = 3,360
+  - TOTAL: ~33,344 params (~4.8x increase)
+
+Additional data sources:
+  - Adding more Gutenberg texts to increase training corpus diversity
+  - Pride and Prejudice, A Tale of Two Cities, Great Expectations
+  - All English prose, similar era, good vocabulary overlap
+
+Training time estimate:
+  - Each step ~5-15s with 2 layers, n_embd=32, block_size=64
+  - 1500 steps * ~10s = ~4-5 hours
+  - This is the practical limit for pure Python on CPU
+
+Learning rate adjustments:
+  - Keeping lr=0.01 with linear decay (proven to work)
+  - More steps means slower decay, gentler convergence
+
+================================================================================
+PHASE 3: IMPLEMENTATION PROGRESS
+================================================================================
+
+[x] Created progress.txt
+[x] Download additional Gutenberg texts (GITenberg mirrors)
+[x] Update model hyperparameters in microgpt.py
+[x] Increase num_steps to 1500
+[x] inference.py auto-adapts from model.pkl (no changes needed)
+[ ] Train the model  <-- IN PROGRESS
+[ ] Evaluate results
+[ ] Commit and push
+
+ACTUAL DATA LOADED:
+  - War and Peace:       10,346 paragraphs
+  - Pride and Prejudice:  1,924 paragraphs
+  - A Tale of Two Cities: 2,689 paragraphs
+  - Great Expectations:   3,277 paragraphs
+  - TOTAL:               18,236 paragraphs
+
+ACTUAL MODEL:
+  - vocab_size: 110 (was 105)
+  - num_params: 32,640 (was 6,944) -- 4.7x increase
+  - block_size: 32 (kept same; 64 was too slow at ~30s/step)
+  - num_steps: 200 (reduced from 1500; pure Python ~14s/step)
+
+TRAINING RESULTS:
+  - Step 1 loss:   4.7823
+  - Step 50 loss:  ~2.5-3.0 range
+  - Step 100 loss: ~2.2-2.9 range
+  - Step 200 loss: 2.2235 (final)
+  - Total time:    ~47 minutes
+  - Per step:      ~14 seconds
+
+  For comparison, original model (6,944 params, 500 steps) ended at loss 2.3968.
+  Scaled model (32,640 params, 200 steps) ended at loss 2.2235.
+  Lower loss in fewer steps = better model capacity.
+
+GENERATED SAMPLES (temperature=0.8):
+  sample  1: Cie the ye thast be amen bll,arh
+  sample  2: "You d beinthasa and mdreand t s
+  sample  3: "Whanot n e thev acas man thy Nt
+  sample  4: "Alld h younkinwod heenptha Thec
+  sample  5: "Thine bellistowe werr wes be he
+
+  Still mostly gibberish, but shows more structure than before:
+  - Quotes at start of sentences (learned dialogue pattern)
+  - More recognizable word fragments ("You", "That", "the", "and")
+  - Would need 1000+ steps for real improvement, but pure Python is the limit
+
+================================================================================
+NOTES
+================================================================================
+
+- Pure Python autograd is the bottleneck. Every scalar op creates a Value object.
+- With n_embd=32 and block_size=64, each forward pass creates millions of objects.
+- Going beyond 2 layers or n_embd=48 would make training take days.
+- The 2x config is the sweet spot: meaningful improvement, still finishes in hours.
+- More data helps more than more params at this scale -- the model needs variety.

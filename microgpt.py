@@ -5,7 +5,8 @@ Everything else is just efficiency.
 
 @karpathy
 
-Adapted to train on War and Peace (Project Gutenberg #2600).
+Adapted to train on War and Peace, Pride and Prejudice, A Tale of Two Cities,
+and Great Expectations (Project Gutenberg).
 """
 
 import os       # os.path.exists
@@ -15,29 +16,41 @@ import pickle   # for saving/loading model state
 random.seed(42) # Let there be order among chaos
 
 # Let there be an input dataset `docs`: list[str] of documents
-# Load War and Peace, strip Gutenberg header/footer, split into paragraph chunks
-if not os.path.exists('input.txt'):
-    import urllib.request
-    url = 'https://raw.githubusercontent.com/GITenberg/War-and-Peace_2600/master/2600-0.txt'
-    urllib.request.urlretrieve(url, 'input.txt')
+# Load multiple classic texts from Project Gutenberg, strip headers/footers, split into paragraphs
+import urllib.request
 
-raw = open('input.txt', encoding='utf-8').read()
-# Strip Gutenberg header and footer
-start_marker = '*** START OF THIS PROJECT GUTENBERG EBOOK'
-end_marker = '*** END OF THIS PROJECT GUTENBERG EBOOK'
-start_idx = raw.find(start_marker)
-if start_idx != -1:
-    start_idx = raw.index('\n', start_idx) + 1
-else:
-    start_idx = 0
-end_idx = raw.find(end_marker)
-if end_idx == -1:
-    end_idx = len(raw)
-text = raw[start_idx:end_idx]
+gutenberg_sources = [
+    ('input.txt', 'https://raw.githubusercontent.com/GITenberg/War-and-Peace_2600/master/2600-0.txt'),
+    ('pride_prejudice.txt', 'https://raw.githubusercontent.com/GITenberg/Pride-and-Prejudice_1342/master/1342-0.txt'),
+    ('tale_two_cities.txt', 'https://raw.githubusercontent.com/GITenberg/A-Tale-of-Two-Cities_98/master/98-0.txt'),
+    ('great_expectations.txt', 'https://raw.githubusercontent.com/GITenberg/Great-Expectations_1400/master/1400-0.txt'),
+]
 
-# Split into paragraphs (chunks separated by blank lines), filter short ones
-paragraphs = [p.strip() for p in text.split('\n\n') if len(p.strip()) > 40]
-docs = paragraphs
+def strip_gutenberg(raw):
+    """Strip Gutenberg header and footer from raw text."""
+    start_marker = '*** START OF THIS PROJECT GUTENBERG EBOOK'
+    end_marker = '*** END OF THIS PROJECT GUTENBERG EBOOK'
+    start_idx = raw.find(start_marker)
+    if start_idx != -1:
+        start_idx = raw.index('\n', start_idx) + 1
+    else:
+        start_idx = 0
+    end_idx = raw.find(end_marker)
+    if end_idx == -1:
+        end_idx = len(raw)
+    return raw[start_idx:end_idx]
+
+docs = []
+for filename, url in gutenberg_sources:
+    if not os.path.exists(filename):
+        print(f"Downloading {filename}...")
+        urllib.request.urlretrieve(url, filename)
+    raw = open(filename, encoding='utf-8').read()
+    text = strip_gutenberg(raw)
+    paragraphs = [p.strip() for p in text.split('\n\n') if len(p.strip()) > 40]
+    print(f"  {filename}: {len(paragraphs)} paragraphs")
+    docs.extend(paragraphs)
+
 random.shuffle(docs)
 print(f"num docs: {len(docs)}")
 
@@ -94,10 +107,10 @@ class Value:
                 child.grad += local_grad * v.grad
 
 # Initialize the parameters, to store the knowledge of the model.
-n_embd = 16     # embedding dimension
-n_head = 4      # number of attention heads
-n_layer = 1     # number of layers
-block_size = 32 # maximum sequence length
+n_embd = 32     # embedding dimension (scaled up from 16)
+n_head = 4      # number of attention heads (head_dim now 8 instead of 4)
+n_layer = 2     # number of layers (scaled up from 1)
+block_size = 32 # maximum sequence length (kept at 32; 64 too slow for pure Python)
 head_dim = n_embd // n_head # dimension of each head
 matrix = lambda nout, nin, std=0.08: [[Value(random.gauss(0, std)) for _ in range(nin)] for _ in range(nout)]
 state_dict = {'wte': matrix(vocab_size, n_embd), 'wpe': matrix(block_size, n_embd), 'lm_head': matrix(vocab_size, n_embd)}
@@ -171,7 +184,7 @@ m = [0.0] * len(params) # first moment buffer
 v = [0.0] * len(params) # second moment buffer
 
 # Repeat in sequence
-num_steps = 500 # number of training steps
+num_steps = 200 # number of training steps (scaled from 500; limited by pure Python speed)
 for step in range(num_steps):
 
     # Take single document, tokenize it, surround it with BOS special token on both sides
