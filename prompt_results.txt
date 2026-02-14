@@ -1,0 +1,63 @@
+microGPT Inference Results - Trained on War and Peace
+============================================================
+
+Prompt 1: "Prince Andrew"
+----------------------------------------
+sample 1: Prince Andrewh herit iced are r
+sample 2: Prince AndrewiNot comacoris war
+sample 3: Prince Andrewins s ce called do
+
+Prompt 2: "Natasha"
+----------------------------------------
+sample 1: Natashas f tho m d aisallo the 
+sample 2: Natashat a, ous weithing ce cam
+sample 3: Natashar hanted s ivellrim he w
+
+Prompt 3: "War and peace"
+----------------------------------------
+sample 1: War and peacen herit iceicene s
+sample 2: War and peacer the we athereten
+sample 3: War and peacereren d ak ghe, do
+
+Prompt 4: "The old count"
+----------------------------------------
+sample 1: The old counth hepouch d Oche r
+sample 2: The old counth the we atheply o
+sample 3: The old countherel d aid s he w
+
+Prompt 5: "Napoleon"
+----------------------------------------
+sample 1: Napoleond g thid Phe che ou the
+sample 2: Napoleon wad this wenoropr e al
+sample 3: Napoleon he he win s huserloice
+
+Prompt 6: "Moscow"
+----------------------------------------
+sample 1: Moscowh f thod ale clld t the w
+sample 2: Moscowab this welother d al ere
+sample 3: Moscowald se t ivellsie he wong
+
+Prompt 7: "He said"
+----------------------------------------
+sample 1: He said Piloto n d Pisallo the 
+sample 2: He saide a this weithing ce d g
+sample 3: He said in hore t ivengoul he w
+
+Prompt 8: "She looked at"
+----------------------------------------
+sample 1: She looked ath herit iced biofi
+sample 2: She looked ath the we atheretel
+sample 3: She looked atherem d aid s he w
+
+Prompt 9: "The soldiers"
+----------------------------------------
+sample 1: The soldiers Naithid Man binarl
+sample 2: The soldiers the we athis wenos
+sample 3: The soldiersone e al, s he wis 
+
+Prompt 10: "Love and death"
+----------------------------------------
+sample 1: Love and deathe g thid Pin cind
+sample 2: Love and deather the wad this w
+sample 3: Love and deathe thing be calle 
+
